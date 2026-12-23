@@ -2,8 +2,10 @@ export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 export async function authFetch(path, options = {}) {
   const isFormData = typeof window !== 'undefined' && options.body instanceof FormData;
+  const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
   const headers = {
     ...(!isFormData && { 'Content-Type': 'application/json' }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -104,8 +106,13 @@ export async function deleteAdminUser(id) {
 
 // ─── CAD Projects ─────────────────────────────────────────────────────────────
 
-export async function getCadProjects() {
-  return request('/cad-projects');
+export async function getCadProjects(params = {}) {
+  const query = new URLSearchParams();
+  if (params.page) query.append('page', params.page);
+  if (params.limit) query.append('limit', params.limit);
+  if (params.search) query.append('search', params.search);
+  const qs = query.toString();
+  return request(`/cad-projects${qs ? `?${qs}` : ''}`);
 }
 
 export async function getPublicProjects() {
@@ -406,6 +413,41 @@ export async function getSubscriptions() {
   return request('/subscriptions');
 }
 
+export async function getSubscription(id) {
+  return request(`/subscriptions/${id}`);
+}
+
+export async function getSubscriptionUsers() {
+  return request('/subscriptions/users');
+}
+
+export async function createSubscription(data) {
+  return request('/subscriptions', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+}
+
+export async function assignOfflineSubscription(data) {
+  return request('/subscriptions/assign-offline', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+}
+
+export async function updateSubscription(id, data) {
+  return request(`/subscriptions/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  });
+}
+
+export async function deleteSubscription(id) {
+  return request(`/subscriptions/${id}`, {
+    method: 'DELETE'
+  });
+}
+
 export async function getMySubscription() {
   return request('/subscriptions/me');
 }
@@ -421,6 +463,35 @@ export async function extendSubscription(id, durationType, durationValue) {
   return request(`/subscriptions/${id}/extend`, {
     method: 'POST',
     body: JSON.stringify({ durationType, durationValue })
+  });
+}
+
+// ─── Subscription Packages ──────────────────────────────────────────────────────────
+export async function getSubscriptionPackages() {
+  return request('/subscriptions/packages');
+}
+
+export async function getSubscriptionPackage(id) {
+  return request(`/subscriptions/packages/${id}`);
+}
+
+export async function createSubscriptionPackage(data) {
+  return request('/subscriptions/packages', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateSubscriptionPackage(id, data) {
+  return request(`/subscriptions/packages/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteSubscriptionPackage(id) {
+  return request(`/subscriptions/packages/${id}`, {
+    method: 'DELETE',
   });
 }
 

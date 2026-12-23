@@ -8,9 +8,29 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   app.enableCors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        origin.includes('delawalagroup.com') ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1')
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
-    exposedHeaders: ['Content-Disposition', 'Content-Type'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Requested-With',
+      'Accept',
+      'Origin',
+      'Access-Control-Request-Method',
+      'Access-Control-Request-Headers',
+    ],
+    exposedHeaders: ['Content-Disposition', 'Content-Type', 'Set-Cookie'],
   });
 
   app.use(cookieParser());
@@ -28,9 +48,10 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(5000);
-  logger.log('Backend running at http://localhost:5000');
-  console.log("Backend running at http://localhost:5000")
+  const port = process.env.PORT || 5000;
+  await app.listen(port);
+  logger.log(`Backend running at http://localhost:${port}`);
+  console.log(`Backend running at http://localhost:${port}`);
 }
 bootstrap();
 

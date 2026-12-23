@@ -1,13 +1,23 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useDispatch, useSelector } from 'react-redux';
 import { login, clearError, initializeAuth } from '@/redux/slices/authSlice';
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginFormContent />
+    </Suspense>
+  );
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get('redirect');
   const dispatch = useDispatch();
   const { status, error, user } = useSelector((state) => state.auth);
 
@@ -20,12 +30,22 @@ export default function LoginPage() {
   useEffect(() => {
     if (status === 'authenticated' && user) {
       if (user.role === 'ADMIN') {
-        router.push('/admin/dashboard');
+        window.location.href = redirectParam || '/admin/dashboard';
       } else {
-        router.push('/cad-conversion');
+        const isSubActive = Boolean(
+          user.isSubscriptionActive ||
+          (user.subscription &&
+            user.subscription.status === 'ACTIVE' &&
+            new Date(user.subscription.endDate).getTime() > Date.now())
+        );
+        if (isSubActive) {
+          window.location.href = redirectParam || '/cad-conversion';
+        } else {
+          window.location.href = '/subscription';
+        }
       }
     }
-  }, [status, user, router]);
+  }, [status, user, redirectParam]);
 
   useEffect(() => {
     // Only dispatch on mount if we haven't checked auth yet
@@ -41,7 +61,7 @@ export default function LoginPage() {
     };
   }, [dispatch]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setEmailError('');
     setPasswordError('');
@@ -78,7 +98,33 @@ export default function LoginPage() {
 
     if (hasError) return;
 
-    dispatch(login({ email: cleanEmail, password: cleanPassword }));
+    try {
+      const res = await dispatch(login({ email: cleanEmail, password: cleanPassword })).unwrap();
+      const token = res?.access_token;
+      if (token && typeof window !== 'undefined') {
+        localStorage.setItem('access_token', token);
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `access_token=${token}; path=/; max-age=604800; SameSite=Lax${secure}`;
+      }
+
+      const role = res?.user?.role;
+      let target = '/admin/dashboard';
+      if (role !== 'ADMIN') {
+        const isSubActive = Boolean(
+          res?.user?.isSubscriptionActive ||
+          (res?.user?.subscription &&
+            res.user.subscription.status === 'ACTIVE' &&
+            new Date(res.user.subscription.endDate).getTime() > Date.now())
+        );
+        target = isSubActive ? (redirectParam || '/cad-conversion') : '/subscription';
+      } else {
+        target = redirectParam || '/admin/dashboard';
+      }
+
+      window.location.href = target;
+    } catch (err) {
+      // Error handled by redux state
+    }
   };
 
   return (
