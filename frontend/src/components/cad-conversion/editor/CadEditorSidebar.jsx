@@ -705,7 +705,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
               ))}
             </div>
           </div>
-        </Can>
+        )}
 
 
 
@@ -716,7 +716,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
               Select an object to edit its properties
             </div>
           </div>
-        </Can>
+        )}
       </div>
     </>
   );
