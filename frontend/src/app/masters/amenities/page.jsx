@@ -3,7 +3,7 @@ import AuthGuard from '@/components/auth/AuthGuard';
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAmenities, deleteAmenity } from '@/redux/slices/amenitiesSlice';
-import { BASE_URL } from '@/lib/api';
+import { BASE_URL, updateAmenity } from '@/lib/api';
 import { Plus, Edit2, Trash2, Image as ImageIcon, Search, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Can } from '@/lib/ability';
@@ -53,6 +53,20 @@ function AmenitiesMasterContent() {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
+
+  const handleToggleActive = async (amenity) => {
+    const nextActive = !(amenity.isActive !== false);
+    try {
+      await updateAmenity(amenity.id, { isActive: nextActive });
+      dispatch(fetchAmenities({
+        page,
+        limit,
+        search: debouncedSearch
+      }));
+    } catch (err) {
+      Swal.fire('Error', err?.message || 'Failed to update status', 'error');
+    }
+  };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
@@ -158,9 +172,36 @@ function AmenitiesMasterContent() {
                       </td>
                       <td className="px-6 py-5 font-semibold text-gray-900">{amenity.name}</td>
                       <td className="px-6 py-5 text-center">
-                        <span className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest border rounded-full shadow-sm ${amenity.isActive !== false ? 'bg-[#ABD2FA] text-[#18181b] border-[#ABD2FA]' : 'bg-slate-500/10 text-gray-600 border-slate-500/30'}`}>
-                          {amenity.isActive !== false ? 'Active' : 'Inactive'}
-                        </span>
+                        <Can I="edit" a="amenity" passThrough>
+                          {(allowed) => (
+                            <button
+                              type="button"
+                              disabled={!allowed}
+                              onClick={() => allowed && handleToggleActive(amenity)}
+                              title={allowed ? (amenity.isActive !== false ? 'Click to deactivate' : 'Click to activate') : ''}
+                              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full border transition-all ${
+                                amenity.isActive !== false
+                                  ? 'bg-[#ABD2FA]/25 border-[#ABD2FA] text-[#18181b]'
+                                  : 'bg-slate-500/10 border-slate-500/30 text-gray-600'
+                              } ${allowed ? 'cursor-pointer hover:opacity-90' : 'cursor-default opacity-80'}`}
+                            >
+                              <span
+                                className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors duration-200 ${
+                                  amenity.isActive !== false ? 'bg-emerald-500' : 'bg-gray-300'
+                                }`}
+                              >
+                                <span
+                                  className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform duration-200 mt-0.5 ${
+                                    amenity.isActive !== false ? 'translate-x-3.5' : 'translate-x-0.5'
+                                  }`}
+                                />
+                              </span>
+                              <span className="text-[10px] font-bold uppercase tracking-widest">
+                                {amenity.isActive !== false ? 'Active' : 'Inactive'}
+                              </span>
+                            </button>
+                          )}
+                        </Can>
                       </td>
                       <td className="px-6 py-5 text-right">
                         <div className="flex justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">

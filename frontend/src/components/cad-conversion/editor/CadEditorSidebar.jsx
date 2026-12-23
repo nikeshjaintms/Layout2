@@ -5,6 +5,7 @@ import { getContrastYIQ } from '@/lib/utils';
 import Link from 'next/link';
 import { ColorPicker, ConfigProvider, theme } from 'antd';
 import { Plus, X } from 'lucide-react';
+import { Can } from '@/lib/ability';
 
 const STROKE_SUPPORTED_TYPES = new Set([
   'line', 'polyline', 'path', 'rect', 'circle', 'ellipse', 'polygon',
@@ -252,8 +253,8 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
           </Link>
         </div>
 
-        {/* ── Amenities (hidden for now) ────────────────────────────────────── */}
-        {false && (
+        {/* ── Amenities (visible only to users with amenity-placement permission) ── */}
+        <Can I="create" a="amenity-placement">
         <div className="p-4 border-b flex flex-col shrink-0" style={{ borderColor: borderColor }}>
           <div className="flex items-center justify-between mb-3 shrink-0">
             <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: sidebarSubText }}>Amenities</h3>
@@ -287,7 +288,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
             </button>
           )}
         </div>
-        )}
+        </Can>
 
         {/* ── Global CAD Line Color ───────────────────────────────────────── */}
         <div className="p-4 border-b" style={{ borderColor: borderColor }}>
@@ -704,7 +705,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
               ))}
             </div>
           </div>
-        )}
+        </Can>
 
 
 
@@ -715,7 +716,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
               Select an object to edit its properties
             </div>
           </div>
-        )}
+        </Can>
       </div>
     </>
   );
