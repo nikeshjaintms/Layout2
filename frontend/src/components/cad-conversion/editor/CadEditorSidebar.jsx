@@ -252,7 +252,8 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
           </Link>
         </div>
 
-        {/* ── Amenities ─────────────────────────────────────────────────────── */}
+        {/* ── Amenities (hidden for now) ────────────────────────────────────── */}
+        {false && (
         <div className="p-4 border-b flex flex-col shrink-0" style={{ borderColor: borderColor }}>
           <div className="flex items-center justify-between mb-3 shrink-0">
             <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: sidebarSubText }}>Amenities</h3>
@@ -286,6 +287,7 @@ export default function CadEditorSidebar({ isMobileOpen, onCloseMobile, projectI
             </button>
           )}
         </div>
+        )}
 
         {/* ── Global CAD Line Color ───────────────────────────────────────── */}
         <div className="p-4 border-b" style={{ borderColor: borderColor }}>

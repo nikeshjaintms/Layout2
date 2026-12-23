@@ -713,6 +713,8 @@ export default function CadEditorCanvas({
   // Selection & Transform state
   const [selectedShapeIds, setSelectedShapeIds] = useState([]);
   const [selectedPlacementIds, setSelectedPlacementIds] = useState([]);
+  const trashZoneRef = useRef(null);
+  const [amenityDragTrash, setAmenityDragTrash] = useState({ active: false, over: false });
   const [clipboard, setClipboard] = useState(null);
 
   // Partial Delete state
@@ -2582,9 +2584,38 @@ export default function CadEditorCanvas({
                 onAmenityTransformEnd={handleAmenityTransformEnd}
                 selectedPlacementIds={selectedPlacementIds}
                 onSelectionChange={setSelectedPlacementIds}
+                trashZoneRef={trashZoneRef}
+                onAmenityDelete={(id) => {
+                  setPlacedAmenities(prev => prev.filter(p => p.id !== id));
+                  setSelectedPlacementIds(prev => prev.filter(pid => pid !== id));
+                }}
+                onAmenityDragTrashChange={setAmenityDragTrash}
               />
             </svg>
           </div>
+
+          {/* ── Instagram-style Drag-to-Remove Trash Zone for Amenities ── */}
+          {amenityDragTrash.active && (
+            <div
+              ref={trashZoneRef}
+              className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-full border backdrop-blur-md transition-all duration-150 ${
+                amenityDragTrash.over
+                  ? 'bg-red-500/90 border-red-300 text-white scale-110 shadow-[0_0_28px_rgba(239,68,68,0.65)]'
+                  : 'bg-zinc-900/90 border-red-500/50 text-red-400 shadow-[0_8px_30px_rgba(0,0,0,0.5)]'
+              }`}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                <line x1="10" x2="10" y1="11" y2="17" />
+                <line x1="14" x2="14" y1="11" y2="17" />
+              </svg>
+              <span className="text-xs font-semibold tracking-wide uppercase">
+                {amenityDragTrash.over ? 'Release to Remove' : 'Drag here to Remove'}
+              </span>
+            </div>
+          )}
 
           {/* ── Partial Delete Overlay ─────────────────────────────────── */}
           {activeTool === 'partial_delete' && (marquee || pdHits.length > 0) && (

@@ -8,7 +8,10 @@ export default function AmenitiesOverlay({
   svgRef,
   onAmenityTransformEnd,
   selectedPlacementIds,
-  onSelectionChange
+  onSelectionChange,
+  trashZoneRef,
+  onAmenityDelete,
+  onAmenityDragTrashChange,
 }) {
   const [dragState, setDragState] = useState(null);
   
@@ -53,6 +56,19 @@ export default function AmenitiesOverlay({
       if (dragState.mode === 'move') {
         updates.x = dragState.original.x + (svgP.x - dragState.startX);
         updates.y = dragState.original.y + (svgP.y - dragState.startY);
+        if (onAmenityDragTrashChange) {
+          let isOver = false;
+          if (trashZoneRef?.current) {
+            const rect = trashZoneRef.current.getBoundingClientRect();
+            const pad = 12;
+            isOver =
+              e.clientX >= rect.left - pad &&
+              e.clientX <= rect.right + pad &&
+              e.clientY >= rect.top - pad &&
+              e.clientY <= rect.bottom + pad;
+          }
+          onAmenityDragTrashChange({ active: true, over: isOver });
+        }
       } else if (dragState.mode === 'rotate') {
         const cx = dragState.original.x;
         const cy = dragState.original.y;
@@ -124,7 +140,24 @@ export default function AmenitiesOverlay({
       setDragState(prev => ({ ...prev, updates }));
     };
 
-    const handlePointerUp = () => {
+    const handlePointerUp = (e) => {
+      if (onAmenityDragTrashChange) {
+        onAmenityDragTrashChange({ active: false, over: false });
+      }
+      if (dragState.mode === 'move' && trashZoneRef?.current && onAmenityDelete) {
+        const rect = trashZoneRef.current.getBoundingClientRect();
+        const pad = 12;
+        const isOver =
+          e.clientX >= rect.left - pad &&
+          e.clientX <= rect.right + pad &&
+          e.clientY >= rect.top - pad &&
+          e.clientY <= rect.bottom + pad;
+        if (isOver) {
+          onAmenityDelete(dragState.id);
+          setDragState(null);
+          return;
+        }
+      }
       // If anything changed
       if (Object.keys(dragState.updates).length > 0) {
         onAmenityTransformEnd(dragState.id, dragState.updates);
@@ -138,7 +171,7 @@ export default function AmenitiesOverlay({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [dragState, svgRef, onAmenityTransformEnd]);
+  }, [dragState, svgRef, onAmenityTransformEnd, trashZoneRef, onAmenityDelete, onAmenityDragTrashChange]);
 
   if (!placedAmenities || placedAmenities.length === 0) return null;
 

@@ -408,21 +408,52 @@ export default function CadEditorWorkspace({ conversionId, projectId, readOnly =
   };
 
   const getHistoryState = (histItem) => {
-    if (!histItem) return { svgContent: null, plots: null };
-    if (typeof histItem === 'string') return { svgContent: histItem, plots: null };
+    if (!histItem) return { svgContent: null, plots: null, placedAmenities: null };
+    if (typeof histItem === 'string') return { svgContent: histItem, plots: null, placedAmenities: null };
     return histItem;
   };
 
-  const saveSvgContent = async (newSvgString) => {
+  const persistHistory = (nextHistory, nextIndex) => {
+    try {
+      const capped = nextHistory.slice(-30);
+      const offset = nextHistory.length - capped.length;
+      localStorage.setItem(
+        `cad_editor_history_${conversionId}`,
+        JSON.stringify({ history: capped, historyIndex: Math.max(0, nextIndex - offset) })
+      );
+    } catch (e) {
+      // Ignore localStorage quota errors
+    }
+  };
+
+  const pushHistorySnapshot = (overrides = {}) => {
     setHistoryIndex(prevIndex => {
+      const nextIndex = prevIndex + 1;
       setHistory(prevHistory => {
         const newHistory = prevHistory.slice(0, prevIndex + 1);
-        const lastPlots = newHistory.length > 0 ? getHistoryState(newHistory[newHistory.length - 1]).plots : plots;
-        newHistory.push({ svgContent: newSvgString, plots: lastPlots || plots });
+        const last = newHistory.length > 0 ? getHistoryState(newHistory[newHistory.length - 1]) : {};
+        newHistory.push({
+          svgContent: overrides.svgContent !== undefined ? overrides.svgContent : (last.svgContent ?? svgContent),
+          plots: overrides.plots !== undefined ? overrides.plots : (last.plots ?? plots),
+          placedAmenities: overrides.placedAmenities !== undefined ? overrides.placedAmenities : (last.placedAmenities ?? placedAmenities),
+        });
+        persistHistory(newHistory, nextIndex);
         return newHistory;
       });
-      return prevIndex + 1;
+      return nextIndex;
     });
+  };
+
+  const handleSetPlacedAmenities = (updaterOrValue) => {
+    setPlacedAmenities(prev => {
+      const next = typeof updaterOrValue === 'function' ? updaterOrValue(prev) : updaterOrValue;
+      pushHistorySnapshot({ placedAmenities: JSON.parse(JSON.stringify(next)) });
+      return next;
+    });
+  };
+
+  const saveSvgContent = async (newSvgString) => {
+    pushHistorySnapshot({ svgContent: newSvgString });
     setSvgContent(newSvgString);
     triggerAutoSave(newSvgString);
   };
@@ -431,9 +462,11 @@ export default function CadEditorWorkspace({ conversionId, projectId, readOnly =
     if (historyIndex > 0) {
       const newIndex = historyIndex - 1;
       setHistoryIndex(newIndex);
+      persistHistory(history, newIndex);
       const state = getHistoryState(history[newIndex]);
       if (state.svgContent) setSvgContent(state.svgContent);
       if (state.plots) setPlots(state.plots);
+      if (state.placedAmenities) setPlacedAmenities(JSON.parse(JSON.stringify(state.placedAmenities)));
       triggerAutoSave(state.svgContent);
     }
   };
@@ -442,9 +475,11 @@ export default function CadEditorWorkspace({ conversionId, projectId, readOnly =
     if (historyIndex < history.length - 1) {
       const newIndex = historyIndex + 1;
       setHistoryIndex(newIndex);
+      persistHistory(history, newIndex);
       const state = getHistoryState(history[newIndex]);
       if (state.svgContent) setSvgContent(state.svgContent);
       if (state.plots) setPlots(state.plots);
+      if (state.placedAmenities) setPlacedAmenities(JSON.parse(JSON.stringify(state.placedAmenities)));
       triggerAutoSave(state.svgContent);
     }
   };
@@ -574,8 +609,28 @@ export default function CadEditorWorkspace({ conversionId, projectId, readOnly =
         if (isCancelled) return;
         svgText = stripGroupById(svgText, 'composite-plot-labels');
         setSvgContent(svgText);
-        setHistory([svgText]);
-        setHistoryIndex(0);
+        let restored = false;
+        try {
+          const saved = localStorage.getItem(`cad_editor_history_${conversionId}`);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed.history) && parsed.history.length > 0) {
+              setHistory(parsed.history);
+              setHistoryIndex(
+                typeof parsed.historyIndex === 'number'
+                  ? Math.min(Math.max(0, parsed.historyIndex), parsed.history.length - 1)
+                  : parsed.history.length - 1
+              );
+              restored = true;
+            }
+          }
+        } catch (e) {
+          // Ignore malformed localStorage
+        }
+        if (!restored) {
+          setHistory([svgText]);
+          setHistoryIndex(0);
+        }
       } catch (err) {
         if (!isCancelled) setError(err.message);
       } finally {
@@ -707,10 +762,9 @@ export default function CadEditorWorkspace({ conversionId, projectId, readOnly =
   }, [conversionId, projectId]);
 
   const handlePlacedAmenitiesChange = (action) => {
-    setPlacedAmenities(prev => {
-      const next = typeof action === 'function' ? action(prev) : action;
-      return next;
-    });
+    const next = typeof action === 'function' ? action(placedAmenities) : action;
+    setPlacedAmenities(next);
+    pushHistorySnapshot({ placedAmenities: JSON.parse(JSON.stringify(next)) });
     triggerAutoSave();
   };
 
