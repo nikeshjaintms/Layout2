@@ -2281,7 +2281,7 @@ export default function CadEditorCanvas({
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (activeTool === 'pointer' && selectedPlacementIds.length > 0) {
+      if (selectedPlacementIds.length > 0) {
         if (e.key === 'Delete' || e.key === 'Backspace') {
           const activeEl = document.activeElement;
           if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) return;
@@ -2295,7 +2295,7 @@ export default function CadEditorCanvas({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeTool, selectedPlacementIds, setPlacedAmenities]);
+  }, [selectedPlacementIds, setPlacedAmenities]);
 
   const handleDrop = async (e) => {
     e.preventDefault();

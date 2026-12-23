@@ -1,0 +1,39 @@
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Next.js build output
+.next/
+**/.next/
+
+# NestJS build output
+dist/
+**/dist/
+
+# Local env files
+.env*
+**/.env*
+
+# Logs
+*.log
+logs
+**/logs
+
+# Debug and temp files
+dom-debug.json
+.temp/
+.tmp/
+**/uploads/
+
+# IDE / Editor configuration
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Project progress tracking
+Progress.md
+
